@@ -862,6 +862,21 @@ def test_typographic_apostrophes_full_pipeline(input_text, expected):
     assert normalize_for_wer(input_text) == expected
 
 
+@pytest.mark.parametrize(
+    "input_text, expected",
+    [
+        ("Won't go", "will not go"),
+        ("Won’t go", "will not go"),
+        ("Can't go", "can not go"),
+        ("Let's go", "let us go"),
+        ("DON'T GO", "do not go"),
+        ("I’M HERE", "i am here"),
+    ],
+)
+def test_capitalized_contractions_expand(input_text, expected):
+    assert normalize_for_wer(input_text) == expected
+
+
 def test_typographic_and_ascii_apostrophes_zero_wer():
     assert wer("He’s married, men don’t live", "He's married, men don't live") == 0.0
 

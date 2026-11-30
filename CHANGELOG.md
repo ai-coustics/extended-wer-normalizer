@@ -52,6 +52,10 @@ for any language where letters and digits are written together.
   transform): `user123` normalized to `user1 2 3` and `4g` stayed `4g`; they
   now give `user 1 2 3` and `4 g`, matching `user one two three` and
   `four g`.
+- Capitalized English contractions now expand (ML-2059): the text is
+  lowercased before contraction expansion, so `Won't`, `Can't`, `Let's`
+  (`wo not`, `ca not`, `let is`) and all-caps `DON'T` (`dont`) now give
+  `will not`, `can not`, `let us` and `do not`.
 
 ## [0.8.0] - 2026-10-27
 

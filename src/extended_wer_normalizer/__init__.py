@@ -101,6 +101,9 @@ def _build_pipeline(language: str, max_repeats: int = DEFAULT_MAX_REPEATS) -> ji
 
     # Language-specific contraction handling.
     if language == "en":
+        # jiwer's contraction patterns are lowercase: "Won't" would become
+        # "Wo not" and "DON'T" would not expand at all.
+        steps.append(jiwer.ToLowerCase())
         steps.append(NormalizeApostrophes())
         steps.append(jiwer.ExpandCommonEnglishContractions())
     elif language == "fr":
