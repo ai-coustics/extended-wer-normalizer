@@ -13,6 +13,8 @@ from .transforms import (
     ExpandAbbreviations,
     ExpandDigitRuns,
     ExpandFrenchElisions,
+    JoinHyphenatedCompounds,
+    JoinOpenCompounds,
     NormalizeApostrophes,
     NormalizeColloquialForms,
     NormalizeCurrency,
@@ -44,6 +46,8 @@ __all__ = [
     "ExpandAbbreviations",
     "ExpandDigitRuns",
     "ExpandFrenchElisions",
+    "JoinHyphenatedCompounds",
+    "JoinOpenCompounds",
     "NormalizeApostrophes",
     "NormalizeColloquialForms",
     "NormalizeCurrency",
@@ -128,8 +132,13 @@ def _build_pipeline(language: str, max_repeats: int = DEFAULT_MAX_REPEATS) -> ji
             # would otherwise delete the hyphen and join the parts. After
             # CompoundSpokenNumbersToDigits so hyphenated number words
             # ("twenty-one", "quatre-vingt-quatorze") keep their structure.
+            # Compounds whose closed form is the canonical one ("e-mail",
+            # "set-up") are closed first.
+            JoinHyphenatedCompounds(language),
             SplitHyphenatedWords(),
             jiwer.RemovePunctuation(),
+            # "back seat" → "backseat"; needs punctuation gone and lowercase.
+            JoinOpenCompounds(language),
             # Spelling variants map whole tokens, so they need punctuation
             # already removed ("colour," → "colour") and lowercase applied.
             NormalizeSpellingVariants(language),
