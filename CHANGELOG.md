@@ -10,7 +10,8 @@ Versions before 0.6.0 predate this changelog.
 
 **WER numbers are not comparable across this release** for English text
 with typographic apostrophes, the spellings listed below, given names with
-variant spellings, or `okay`; for German text with spoken short forms; and
+variant spellings, `okay`, or spoken short forms (`wanna`, `gonna`); for
+German text with spoken short forms; and
 for any language where letters and digits are written together.
 
 ### Added
@@ -35,6 +36,12 @@ for any language where letters and digits are written together.
   (auf den or auf einen). The table and its inclusion rule live in
   `languages/de_colloquial_forms.py`. English and German map `okay` → `ok`,
   matching `OK` and `O.K.`
+- English spoken short forms (ML-2402): `wanna` → `want to`, `gonna` →
+  `going to`, `gotta` → `got to`, `lemme` → `let me`, `gimme` → `give me`,
+  `dunno` → `do not know`, so `I'm gonna go` and `I am going to go` score
+  the same. These are the forms Whisper's or Gladia's normalizer also
+  expands; `kinda` and `sorta` are left as written. The table and its
+  inclusion rule live in `languages/en_colloquial_forms.py`.
 - German spelling variants (ML-2122): words written joined or split map to
   the split form, `nochmal` → `noch mal`, `sodass` → `so dass`, `wieviel(e)`
   → `wie viel(e)`, `garnicht` → `gar nicht`, `zuhause` → `zu hause`. The
