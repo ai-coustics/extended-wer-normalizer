@@ -47,7 +47,7 @@ class LanguageData:
     a no-op.
 
     `colloquial_forms` maps spoken short forms to their full written form
-    ("hab" → "habe", "gibts" → "gibt es", "okay" → "ok"); empty means
+    ("hab" → "habe", "gibts" → "gibt es", "wanna" → "want to"); empty means
     `NormalizeColloquialForms` is a no-op.
     """
 

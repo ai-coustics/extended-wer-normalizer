@@ -10,6 +10,7 @@ import pytest
 
 from extended_wer_normalizer import normalize_for_wer
 from extended_wer_normalizer.languages.de_colloquial_forms import DE_COLLOQUIAL_FORMS
+from extended_wer_normalizer.languages.en_colloquial_forms import EN_COLLOQUIAL_FORMS
 from extended_wer_normalizer.languages.en_name_variants import EN_NAME_VARIANTS
 from extended_wer_normalizer.languages.en_spelling_variants import (
     _ADDITIONS,
@@ -1091,7 +1092,7 @@ def test_name_variants_leave_common_words_alone(text, expected):
 
 
 # ===========================================================================
-# COLLOQUIAL FORMS (German short forms, okay → ok)
+# COLLOQUIAL FORMS (German and English short forms, okay → ok)
 # ===========================================================================
 
 
@@ -1166,9 +1167,51 @@ def test_colloquial_forms_noop_for_french():
     assert NormalizeColloquialForms(language="fr").process_string("okay hab") == "okay hab"
 
 
-def test_colloquial_table_is_idempotent():
-    keys = set(DE_COLLOQUIAL_FORMS)
-    assert not {word for full in DE_COLLOQUIAL_FORMS.values() for word in full.split()} & keys
+@pytest.mark.parametrize("short, full", sorted(EN_COLLOQUIAL_FORMS.items()))
+def test_english_colloquial_form_matches_full_form(short, full):
+    assert wer(f"well i {short} see", f"well i {full} see") == 0.0
+
+
+@pytest.mark.parametrize(
+    "ref, hyp",
+    [
+        ("I want to go.", "I wanna go."),
+        ("I am going to call back.", "I'm gonna call back."),
+        ("I've got to leave.", "I've gotta leave."),
+        ("Let me check that.", "Lemme check that."),
+        ("Give me a second.", "Gimme a second."),
+        ("I don't know.", "I dunno."),
+    ],
+)
+def test_english_colloquial_sentences_zero_wer(ref, hyp):
+    assert wer(ref, hyp) == 0.0
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("I am going to the shop.", "i am going to the shop"),
+        ("I want to go.", "i want to go"),
+        # Not mapped by Whisper or Gladia either.
+        ("Kinda good, sorta.", "kinda good sorta"),
+    ],
+)
+def test_english_full_and_unlisted_forms_unchanged(text, expected):
+    assert normalize_for_wer(text) == expected
+
+
+def test_english_short_forms_untouched_in_german():
+    assert normalize_for_wer("wanna gonna", language="de") == "wanna gonna"
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_spelling_and_colloquial_tables_are_idempotent(language):
+    from extended_wer_normalizer.languages import get_language_data
+
+    data = get_language_data(language)
+    keys = set(data.spelling_variants) | set(data.colloquial_forms)
+    for table in (data.spelling_variants, data.colloquial_forms):
+        assert not {word for full in table.values() for word in full.split()} & keys
 
 
 # ===========================================================================

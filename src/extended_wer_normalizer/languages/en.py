@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from . import LanguageData, register
+from .en_colloquial_forms import EN_COLLOQUIAL_FORMS
 from .en_name_variants import EN_NAME_VARIANTS
 from .en_spelling_variants import EN_SPELLING_VARIANTS
 
@@ -126,7 +127,7 @@ EN = LanguageData(
     decimal_word="point",
     spelling_variants=EN_SPELLING_VARIANTS,
     name_variants=EN_NAME_VARIANTS,
-    colloquial_forms={"okay": "ok"},
+    colloquial_forms=EN_COLLOQUIAL_FORMS,
 )
 
 register(EN)

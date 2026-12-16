@@ -688,9 +688,10 @@ class NormalizeNameVariants(_TokenMapTransform):
 class NormalizeColloquialForms(_TokenMapTransform):
     """Expand spoken short forms: "hab" → "habe", "gibts" → "gibt es".
 
-    Uses `LanguageData.colloquial_forms` (German: `de_colloquial_forms`, which
-    documents the inclusion rule; English only maps "okay" → "ok"). Same
-    token lookup and placement constraints as `NormalizeSpellingVariants`.
+    Uses `LanguageData.colloquial_forms` (German: `de_colloquial_forms`;
+    English: `en_colloquial_forms`, "wanna" → "want to"; each module documents
+    its inclusion rule). Same token lookup and placement constraints as
+    `NormalizeSpellingVariants`.
     """
 
     def __init__(self, language: str = "en") -> None:
