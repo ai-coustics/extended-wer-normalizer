@@ -42,12 +42,35 @@ class SplitLetterDigitBoundaries(AbstractTransform):
     """Put a space between letters and digits: "user123" → "user 123".
 
     Without it, ExpandDigitRuns splits only the digits and leaves the first
-    one attached ("user1 2 3"), and "4g" never matches spoken "four g".
-    Language-agnostic.
+    one attached ("user1 2 3"), and "12gb" never matches "12 gb". Both
+    directions are split, as Whisper's and Gladia's normalizers do.
+
+    With a `language`, two kinds of token stay whole: ordinals matching
+    `LanguageData.ordinal_re` ("4th", "1er") and numbers with a suffix from
+    `LanguageData.number_suffixes` ("1990s"). Without one, every boundary is
+    split.
     """
 
+    def __init__(self, language: str | None = None) -> None:
+        self._keep_re: re.Pattern[str] | None = None
+        if language is not None:
+            data = get_language_data(language)
+            self._ordinal_re: re.Pattern[str] | None = data.ordinal_re
+            if data.number_suffixes:
+                suffixes = "|".join(re.escape(suffix) for suffix in data.number_suffixes)
+                self._keep_re = re.compile(rf"\d+(?:{suffixes})")
+        else:
+            self._ordinal_re = None
+
+    def _split(self, token: str) -> str:
+        if self._ordinal_re is not None and self._ordinal_re.fullmatch(token):
+            return token
+        if self._keep_re is not None and self._keep_re.fullmatch(token):
+            return token
+        return _LETTER_DIGIT_BOUNDARY_RE.sub(" ", token)
+
     def process_string(self, s: str) -> str:
-        return _LETTER_DIGIT_BOUNDARY_RE.sub(" ", s)
+        return " ".join(self._split(token) for token in s.split())
 
 
 class CompoundSpokenNumbersToDigits(AbstractTransform):
@@ -194,19 +217,33 @@ class NormalizeURLs(AbstractTransform):
 # ---------------------------------------------------------------------------
 
 _MULTI_SPACE_RE = re.compile(r" {2,}")
+_ENDS_WITH_NUMBER_RE = re.compile(r"\d\s+$")
 
 
 class RemoveFillerWords(AbstractTransform):
     """Remove spoken filler words (language-specific patterns).
 
     Common in spontaneous speech and often transcribed by ASR models.
+
+    A filler listed in `LanguageData.hesitation_units` is kept right after a
+    number, where it is a unit: "5 mm" is five millimeters, not five and a
+    hesitation.
     """
 
     def __init__(self, language: str = "en") -> None:
-        self._filler_re = get_language_data(language).filler_re
+        data = get_language_data(language)
+        self._filler_re = data.filler_re
+        self._hesitation_units = data.hesitation_units
 
     def process_string(self, s: str) -> str:
-        s = self._filler_re.sub("", s)
+        def _replace(m: re.Match[str]) -> str:
+            if m.group().lower() in self._hesitation_units and _ENDS_WITH_NUMBER_RE.search(
+                s, 0, m.start()
+            ):
+                return m.group()
+            return ""
+
+        s = self._filler_re.sub(_replace, s)
         return _MULTI_SPACE_RE.sub(" ", s).strip()
 
 

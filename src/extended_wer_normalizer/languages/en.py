@@ -128,6 +128,8 @@ EN = LanguageData(
     spelling_variants=EN_SPELLING_VARIANTS,
     name_variants=EN_NAME_VARIANTS,
     colloquial_forms=EN_COLLOQUIAL_FORMS,
+    number_suffixes=("s",),
+    hesitation_units=frozenset({"mm"}),
 )
 
 register(EN)

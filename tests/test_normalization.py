@@ -1245,6 +1245,84 @@ def test_letters_and_digits_split_zero_wer(ref, hyp, language):
     assert normalize_for_wer(ref, language=language) == normalize_for_wer(hyp, language=language)
 
 
+@pytest.mark.parametrize(
+    "input_text, expected",
+    [
+        ("user123abc", "user 123 abc"),
+        ("12gb", "12 gb"),
+        ("5mm", "5 mm"),
+        # Ordinals and plural/decade "s" stay whole.
+        ("4th", "4th"),
+        ("21st", "21st"),
+        ("1990s", "1990s"),
+        ("747s", "747s"),
+    ],
+)
+def test_split_letter_digit_boundaries_english(input_text, expected):
+    assert SplitLetterDigitBoundaries(language="en").process_string(input_text) == expected
+
+
+def test_split_letter_digit_boundaries_keeps_french_ordinals():
+    assert SplitLetterDigitBoundaries(language="fr").process_string("2e 5mm") == "2e 5 mm"
+
+
+@pytest.mark.parametrize(
+    "ref, hyp",
+    [
+        ("CLM-6610", "CLM6610"),
+        ("claim CLM6610", "claim clm 6 6 1 0"),
+        ("12GB", "12 GB"),
+        ("5mm", "5 mm"),
+        ("user123abc", "user 123 abc"),
+    ],
+)
+def test_glued_and_spaced_codes_zero_wer(ref, hyp):
+    assert wer(ref, hyp) == 0.0
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("4th", "4th"),
+        ("the 21st", "the 2 1st"),
+        ("1990s", "1 9 9 0s"),
+    ],
+)
+def test_ordinals_and_decades_not_split(text, expected):
+    assert normalize_for_wer(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("5 mm", "5 mm"),
+        ("a 12mm lens", "a 1 2 mm lens"),
+        ("hm 5 mm", "5 mm"),
+        # Still a hesitation when no number comes before it.
+        ("mm yes", "yes"),
+        ("it was 5 um maybe", "it was 5 maybe"),
+    ],
+)
+def test_mm_after_number_is_a_unit(text, expected):
+    assert normalize_for_wer(text) == expected
+
+
+def test_mm_differs_from_bare_number():
+    assert wer("5mm", "5") > 0.0
+
+
+@pytest.mark.parametrize(
+    "ref, hyp",
+    [
+        ("Let's review", "let's review"),
+        ("LET'S review", "let us review"),
+        ("It’s fine", "it is fine"),
+    ],
+)
+def test_contraction_case_and_apostrophe_zero_wer(ref, hyp):
+    assert wer(ref, hyp) == 0.0
+
+
 # ===========================================================================
 # IDEMPOTENCE — all new transforms applied twice = applied once
 # ===========================================================================

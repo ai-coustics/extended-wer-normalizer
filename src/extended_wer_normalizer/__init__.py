@@ -138,7 +138,7 @@ def _build_pipeline(language: str, max_repeats: int = DEFAULT_MAX_REPEATS) -> ji
             NormalizeSpellingVariants(language),
             NormalizeNameVariants(language),
             NormalizeColloquialForms(language),
-            SplitLetterDigitBoundaries(),
+            SplitLetterDigitBoundaries(language),
             ExpandDigitRuns(),
             DigitWordsToChars(language),
             jiwer.RemoveMultipleSpaces(),
