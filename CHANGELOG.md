@@ -11,8 +11,9 @@ Versions before 0.6.0 predate this changelog.
 **WER numbers are not comparable across this release** for English text
 with typographic apostrophes, the spellings listed below, given names with
 variant spellings, `okay`, or spoken short forms (`wanna`, `gonna`); for
-German text with spoken short forms; and
-for any language where letters and digits are written together.
+German text with spoken short forms; for English, German and French text
+where letters and digits are written together (`CLM6610`, `12GB`); and for
+English text where `mm` follows a number.
 
 ### Added
 
@@ -55,10 +56,13 @@ for any language where letters and digits are written together.
   `don’t` to `dont`; both now give `he is married` and `do not`. Quote marks
   at word edges (`‘sorry’`) are unchanged.
 - Letters and digits written together are split before digit runs are
-  expanded (ML-2122, all languages, new `SplitLetterDigitBoundaries`
-  transform): `user123` normalized to `user1 2 3` and `4g` stayed `4g`; they
-  now give `user 1 2 3` and `4 g`, matching `user one two three` and
-  `four g`.
+  expanded (ML-2122, ML-2412, English, German and French, new
+  `SplitLetterDigitBoundaries` transform): `CLM6610` normalized to
+  `clm6 6 1 0` and `12GB` to `1 2gb`; they now give `clm 6 6 1 0` and
+  `1 2 gb`, matching `CLM-6610` and `12 GB`. Ordinals (`4th`, `1er`) and
+  English plurals and decades (`1990s`) stay whole.
+- `mm` after a number is no longer removed as a hesitation (ML-2412, new
+  `LanguageData.hesitation_units` field): `5 mm` normalized to `5`.
 - Capitalized English contractions now expand (ML-2059): the text is
   lowercased before contraction expansion, so `Won't`, `Can't`, `Let's`
   (`wo not`, `ca not`, `let is`) and all-caps `DON'T` (`dont`) now give

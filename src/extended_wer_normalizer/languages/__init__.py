@@ -46,6 +46,11 @@ class LanguageData:
     spelling ("stephen" → "steven"); empty means `NormalizeNameVariants` is
     a no-op.
 
+    `number_suffixes` lists letters that stay attached to a number when
+    `SplitLetterDigitBoundaries` runs (English "s": "1990s", "747s").
+    `hesitation_units` lists fillers that are a unit after a number ("mm" in
+    "5 mm"), which `RemoveFillerWords` then keeps.
+
     `colloquial_forms` maps spoken short forms to their full written form
     ("hab" → "habe", "gibts" → "gibt es", "wanna" → "want to"); empty means
     `NormalizeColloquialForms` is a no-op.
@@ -70,6 +75,8 @@ class LanguageData:
     spelling_variants: dict[str, str] = field(default_factory=dict)
     name_variants: dict[str, str] = field(default_factory=dict)
     colloquial_forms: dict[str, str] = field(default_factory=dict)
+    number_suffixes: tuple[str, ...] = ()
+    hesitation_units: frozenset[str] = frozenset()
 
 
 _REGISTRY: dict[str, LanguageData] = {}
