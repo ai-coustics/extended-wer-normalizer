@@ -10,6 +10,10 @@ import pytest
 
 from extended_wer_normalizer import normalize_for_wer
 from extended_wer_normalizer.languages.de_colloquial_forms import DE_COLLOQUIAL_FORMS
+from extended_wer_normalizer.languages.en_compound_spellings import (
+    EN_HYPHENATED_COMPOUNDS,
+    EN_OPEN_COMPOUNDS,
+)
 from extended_wer_normalizer.languages.en_name_variants import EN_NAME_VARIANTS
 from extended_wer_normalizer.languages.en_spelling_variants import (
     _ADDITIONS,
@@ -20,6 +24,8 @@ from extended_wer_normalizer.transforms import (
     CollapseRepetitions,
     DropCurrencyConjunction,
     ExpandAbbreviations,
+    JoinHyphenatedCompounds,
+    JoinOpenCompounds,
     NormalizeApostrophes,
     NormalizeColloquialForms,
     NormalizeCurrency,
@@ -826,6 +832,121 @@ def test_hyphenated_compounds_idempotent():
 
 def test_hyphen_split_applies_to_language_agnostic_fallback():
     assert normalize_for_wer("fixed-term", language="es") == "fixed term"
+
+
+# ===========================================================================
+# COMPOUND SPELLINGS (closed / hyphenated / open)
+# ===========================================================================
+
+
+@pytest.mark.parametrize("open_form, closed", sorted(EN_OPEN_COMPOUNDS.items()))
+def test_open_compound_spellings_zero_wer(open_form, closed):
+    hyphenated = open_form.replace(" ", "-")
+    for hyp in (closed, hyphenated):
+        assert wer(f"the {open_form} again", f"the {hyp} again") == 0.0, hyp
+
+
+@pytest.mark.parametrize("hyphenated", sorted(EN_HYPHENATED_COMPOUNDS))
+def test_hyphenated_compound_matches_closed_form(hyphenated):
+    closed = hyphenated.replace("-", "")
+    assert wer(f"the {hyphenated} again", f"the {closed} again") == 0.0
+
+
+@pytest.mark.parametrize("hyphenated", sorted(EN_HYPHENATED_COMPOUNDS))
+def test_hyphenated_compound_open_form_stays_apart(hyphenated):
+    # "set up the call" is the verb, not the noun "setup".
+    open_form = hyphenated.replace("-", " ")
+    assert normalize_for_wer(open_form) == open_form
+
+
+@pytest.mark.parametrize(
+    "ref, hyp",
+    [
+        ("Send me an e-mail.", "Send me an email."),
+        ("Ask your co-worker.", "Ask your coworker."),
+        ("A non-profit group", "a nonprofit group"),
+        ("Install the anti-virus", "install the antivirus"),
+        ("a multi-player game", "a multiplayer game"),
+        ("micro-manage", "micromanage"),
+        ("a pre-existing condition", "a preexisting condition"),
+        ("two start-ups", "two startups"),
+        ("the back seats", "the backseats"),
+        ("She was short-listed.", "She was shortlisted."),
+        ("He is short listed.", "He is shortlisted."),
+        ("I was e-mailing them", "I was emailing them"),
+        ("50 per cent", "50%"),
+        ("Connect to the Wi-Fi", "connect to the wifi"),
+    ],
+)
+def test_compound_spellings_zero_wer(ref, hyp):
+    assert wer(ref, hyp) == 0.0
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        # Spelled letters and codes keep their hyphen split.
+        ("E-L-L-A", "e l l a"),
+        ("E-4", "e 4"),
+        ("co-ab12", "co ab 1 2"),
+        # "re-" marks a different word ("re-sign" vs "resign").
+        ("re-sign the form", "re sign the form"),
+        # Hyphen-dominant nouns keep matching their open spelling.
+        ("a follow-up call", "a follow up call"),
+        ("check-in", "check in"),
+        # Open forms with another reading are left alone.
+        ("on line 3", "on line 3"),
+        ("every day", "every day"),
+        ("set it up", "set it up"),
+        # Only whole words join.
+        ("the feedback seat", "the feedback seat"),
+    ],
+)
+def test_compound_spellings_leave_other_text_alone(text, expected):
+    assert normalize_for_wer(text) == expected
+
+
+@pytest.mark.parametrize(
+    "ref, hyp",
+    [
+        ("every day", "everyday"),
+        ("set up the call", "setup the call"),
+        ("any more", "anymore"),
+        ("the dead line", "the deadline"),
+    ],
+)
+def test_compounds_with_different_meaning_nonzero_wer(ref, hyp):
+    assert wer(ref, hyp) > 0.0
+
+
+def test_join_hyphenated_compounds_transform():
+    t = JoinHyphenatedCompounds()
+    assert t.process_string("E-mail the Set-Up, fixed-term") == "Email the SetUp, fixed-term"
+
+
+def test_join_open_compounds_transform():
+    t = JoinOpenCompounds()
+    assert t.process_string("back seat short listed web sites") == ("backseat shortlisted websites")
+
+
+def test_compound_tables_are_consistent():
+    for open_form, closed in EN_OPEN_COMPOUNDS.items():
+        assert closed == open_form.replace(" ", ""), open_form
+        assert closed not in EN_SPELLING_VARIANTS, closed
+    for hyphenated in EN_HYPHENATED_COMPOUNDS:
+        assert hyphenated.count("-") == 1, hyphenated
+        assert hyphenated.replace("-", " ") not in EN_OPEN_COMPOUNDS, hyphenated
+        assert hyphenated.replace("-", "") not in EN_SPELLING_VARIANTS, hyphenated
+
+
+def test_compound_spellings_idempotent():
+    once = normalize_for_wer("the back-seat e-mail set-up, short listed")
+    assert normalize_for_wer(once) == once
+
+
+@pytest.mark.parametrize("language", ["de", "fr", "es"])
+def test_compound_spellings_english_only(language):
+    assert normalize_for_wer("back seat e-mail", language=language) == "back seat e mail"
 
 
 # ===========================================================================

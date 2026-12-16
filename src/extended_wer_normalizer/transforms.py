@@ -8,6 +8,7 @@ The English defaults preserve the package's pre-0.3 behavior bit-for-bit.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 from jiwer import AbstractTransform
 
@@ -583,6 +584,70 @@ class SplitHyphenatedWords(AbstractTransform):
 
     def process_string(self, s: str) -> str:
         return _INTRA_WORD_HYPHEN_RE.sub(" ", s)
+
+
+def _alternation(words: Iterable[str]) -> str:
+    # Longest first, so a word is never cut short by a shorter alternative.
+    return "|".join(re.escape(w) for w in sorted(words, key=lambda w: -len(w)))
+
+
+class JoinHyphenatedCompounds(AbstractTransform):
+    """Write compounds spelled closed or hyphenated closed: "e-mail" → "email".
+
+    Drops the hyphen after a prefix in `LanguageData.hyphen_joined_prefixes`
+    when at least two letters and no digit follow it ("co-worker" →
+    "coworker", but "E-L-L-A" and "E-4" stay), and in each compound of
+    `LanguageData.hyphenated_compounds`, optionally plural ("set-ups" →
+    "setups"). Their open forms are left alone. English data and inclusion
+    rules: `en_compound_spellings`.
+
+    Must run before `SplitHyphenatedWords`, which would otherwise turn the
+    hyphen into a space. No-op for languages without the tables.
+    """
+
+    def __init__(self, language: str = "en") -> None:
+        data = get_language_data(language)
+        patterns = []
+        if data.hyphen_joined_prefixes:
+            patterns.append(
+                rf"(?<![\w-])(?:{_alternation(data.hyphen_joined_prefixes)})-"
+                r"(?=[^\W\d_]{2,}(?![\w]))"
+            )
+        if data.hyphenated_compounds:
+            patterns.append(rf"(?<![\w-])(?:{_alternation(data.hyphenated_compounds)})s?(?![\w-])")
+        self._re = re.compile("|".join(patterns), re.IGNORECASE) if patterns else None
+
+    def process_string(self, s: str) -> str:
+        if self._re is None:
+            return s
+        return self._re.sub(lambda m: m.group(0).replace("-", ""), s)
+
+
+class JoinOpenCompounds(AbstractTransform):
+    """Join compounds also written open: "back seat" → "backseat".
+
+    Uses `LanguageData.open_compounds`, open spelling → closed spelling,
+    matched as whole words with an optional "s", "ed" or "ing" ("short
+    listed" → "shortlisted"). Runs after `SplitHyphenatedWords`, so
+    "back-seat" is covered too. English data and inclusion rule:
+    `en_compound_spellings`.
+
+    Must run after `ToLowerCase` and `RemovePunctuation` (keys are lowercase
+    words separated by one space). No-op for languages without the table.
+    """
+
+    def __init__(self, language: str = "en") -> None:
+        self._compounds = get_language_data(language).open_compounds
+        self._re = (
+            re.compile(rf"(?<!\S)({_alternation(self._compounds)})(s|ed|ing)?(?!\S)")
+            if self._compounds
+            else None
+        )
+
+    def process_string(self, s: str) -> str:
+        if self._re is None:
+            return s
+        return self._re.sub(lambda m: self._compounds[m.group(1)] + (m.group(2) or ""), s)
 
 
 # ---------------------------------------------------------------------------

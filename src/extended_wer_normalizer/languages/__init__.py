@@ -46,6 +46,11 @@ class LanguageData:
     spelling ("stephen" → "steven"); empty means `NormalizeNameVariants` is
     a no-op.
 
+    `hyphen_joined_prefixes`, `hyphenated_compounds` and `open_compounds`
+    map compounds to their closed spelling ("e-mail", "set-up", "back seat"
+    → "email", "setup", "backseat"); see `en_compound_spellings`. Empty
+    means `JoinHyphenatedCompounds` / `JoinOpenCompounds` are no-ops.
+
     `colloquial_forms` maps spoken short forms to their full written form
     ("hab" → "habe", "gibts" → "gibt es", "okay" → "ok"); empty means
     `NormalizeColloquialForms` is a no-op.
@@ -70,6 +75,9 @@ class LanguageData:
     spelling_variants: dict[str, str] = field(default_factory=dict)
     name_variants: dict[str, str] = field(default_factory=dict)
     colloquial_forms: dict[str, str] = field(default_factory=dict)
+    hyphen_joined_prefixes: tuple[str, ...] = ()
+    hyphenated_compounds: frozenset[str] = frozenset()
+    open_compounds: dict[str, str] = field(default_factory=dict)
 
 
 _REGISTRY: dict[str, LanguageData] = {}

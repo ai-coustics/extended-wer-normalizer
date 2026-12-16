@@ -5,6 +5,11 @@ from __future__ import annotations
 import re
 
 from . import LanguageData, register
+from .en_compound_spellings import (
+    EN_HYPHEN_JOINED_PREFIXES,
+    EN_HYPHENATED_COMPOUNDS,
+    EN_OPEN_COMPOUNDS,
+)
 from .en_name_variants import EN_NAME_VARIANTS
 from .en_spelling_variants import EN_SPELLING_VARIANTS
 
@@ -127,6 +132,9 @@ EN = LanguageData(
     spelling_variants=EN_SPELLING_VARIANTS,
     name_variants=EN_NAME_VARIANTS,
     colloquial_forms={"okay": "ok"},
+    hyphen_joined_prefixes=EN_HYPHEN_JOINED_PREFIXES,
+    hyphenated_compounds=EN_HYPHENATED_COMPOUNDS,
+    open_compounds=EN_OPEN_COMPOUNDS,
 )
 
 register(EN)

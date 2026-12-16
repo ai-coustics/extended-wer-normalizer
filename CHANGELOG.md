@@ -10,7 +10,7 @@ Versions before 0.6.0 predate this changelog.
 
 **WER numbers are not comparable across this release** for English text
 with typographic apostrophes, the spellings listed below, given names with
-variant spellings, or `okay`; for German text with spoken short forms; and
+variant spellings, `okay`, or compounds written closed, hyphenated or open; for German text with spoken short forms; and
 for any language where letters and digits are written together.
 
 ### Added
@@ -40,6 +40,18 @@ for any language where letters and digits are written together.
   → `wie viel(e)`, `garnicht` → `gar nicht`, `zuhause` → `zu hause`. The
   last one also merges the noun `das Zuhause` with the adverb. `zurzeit` is
   left out because it means something different from `zur Zeit`.
+- `JoinHyphenatedCompounds` and `JoinOpenCompounds` transforms and
+  `LanguageData.hyphen_joined_prefixes` / `hyphenated_compounds` /
+  `open_compounds` fields. English compounds written closed, hyphenated or
+  open map to the closed form: `back seat`, `back-seat` → `backseat`,
+  `short list` → `shortlist`, `web site` → `website`, `per cent` →
+  `percent` (44 compounds, plus `-s`, `-ed`, `-ing`). The hyphen is dropped
+  after `e-`, `co-`, `non-`, `anti-`, `pre-`, `micro-`, `multi-` (`e-mail` →
+  `email`) and in 25 nouns from phrasal verbs whose open form is the verb
+  (`set-up` → `setup`, but `set up` stays). Open forms with another reading
+  (`every day`, `any more`, `dead line`) and hyphen-dominant nouns
+  (`follow-up`, `check-in`) are left alone. Tables and inclusion rules live
+  in `languages/en_compound_spellings.py`.
 
 ### Fixed
 
