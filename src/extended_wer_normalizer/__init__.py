@@ -13,6 +13,7 @@ from .transforms import (
     ExpandAbbreviations,
     ExpandDigitRuns,
     ExpandFrenchElisions,
+    NormalizeApostrophes,
     NormalizeCurrency,
     NormalizeDecimals,
     NormalizeEmails,
@@ -22,6 +23,7 @@ from .transforms import (
     NormalizeSymbols,
     NormalizeURLs,
     RemoveFillerWords,
+    RemoveNonSpeechTags,
     RemoveThousandsSeparators,
     SplitHyphenatedWords,
 )
@@ -40,6 +42,7 @@ __all__ = [
     "ExpandAbbreviations",
     "ExpandDigitRuns",
     "ExpandFrenchElisions",
+    "NormalizeApostrophes",
     "NormalizeCurrency",
     "NormalizeDecimals",
     "NormalizeEmails",
@@ -49,6 +52,7 @@ __all__ = [
     "NormalizeSymbols",
     "NormalizeURLs",
     "RemoveFillerWords",
+    "RemoveNonSpeechTags",
     "RemoveThousandsSeparators",
     "SplitHyphenatedWords",
 ]
@@ -61,13 +65,15 @@ def _build_pipeline(language: str, max_repeats: int = DEFAULT_MAX_REPEATS) -> ji
     """Compose a WER-normalization pipeline for `language`.
 
     Supported languages ("en", "de", "fr") get the full structure. Any other
-    language falls back to a minimal language-agnostic pipeline: lowercase,
-    intra-word hyphen splitting, punctuation/whitespace cleanup, and
-    repetition collapse.
+    language falls back to a minimal language-agnostic pipeline: apostrophe
+    and non-speech-tag cleanup, lowercase, intra-word hyphen splitting,
+    punctuation/whitespace cleanup, and repetition collapse.
     """
     if language not in supported_languages():
         return jiwer.Compose(
             [
+                NormalizeApostrophes(),
+                RemoveNonSpeechTags(),
                 jiwer.ToLowerCase(),
                 SplitHyphenatedWords(),
                 jiwer.RemovePunctuation(),
@@ -78,7 +84,11 @@ def _build_pipeline(language: str, max_repeats: int = DEFAULT_MAX_REPEATS) -> ji
         )
 
     steps: list = [
-        # Pattern-specific normalizations run first, before punctuation is stripped.
+        # Typography and annotation cleanup first: contraction expansion needs
+        # ASCII apostrophes, and a tag must go before its brackets do.
+        NormalizeApostrophes(),
+        RemoveNonSpeechTags(),
+        # Pattern-specific normalizations run next, before punctuation is stripped.
         NormalizeEmails(language),
         NormalizeURLs(language),
         # After emails/URLs (which verbalize their own dots), before currency
@@ -165,7 +175,8 @@ def normalize_for_wer(
     """Normalize text for WER comparison.
 
     Supported full-pipeline languages: "en", "de", "fr". Each runs the same
-    structure (pattern normalization → lowercase → intra-word hyphen splitting →
+    structure (apostrophe and non-speech-tag cleanup → pattern normalization →
+    lowercase → intra-word hyphen splitting →
     punctuation removal → spelling-variant canonicalization → digit
     normalization → cleanup) with language-specific lexicons and a custom
     contraction step (English contractions for "en", elision splitting for
@@ -173,7 +184,8 @@ def normalize_for_wer(
     ships a table for English (British → American); it is a no-op elsewhere.
 
     For any other `language` value, applies a minimal language-agnostic pipeline:
-    lowercase, intra-word hyphen splitting, punctuation removal, whitespace
+    apostrophe and non-speech-tag cleanup, lowercase, intra-word hyphen splitting,
+    punctuation removal, whitespace
     normalization, and repetition collapse. Useful as a fallback for languages
     that don't yet have a tuned data module.
 

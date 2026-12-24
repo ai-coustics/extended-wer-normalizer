@@ -6,6 +6,30 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Versions before 0.6.0 predate this changelog.
 
+## [0.9.0] - 2026-12-24
+
+**WER numbers are not comparable across this release** for transcripts that
+use typographic apostrophes or bracketed non-speech tags.
+
+### Added
+
+- `NormalizeApostrophes` transform, first step of every pipeline including
+  the fallback: typographic apostrophes (`’`, `‘`, `ʼ`, `＇`) become `'`.
+- `RemoveNonSpeechTags` transform, second step of every pipeline: drops
+  square-bracketed annotations from a fixed list of non-speech sounds
+  (`[cough]`, `[sneeze]`, `[sniffle]`, `[laughter]`, `[noise]`, `[music]`, …).
+  Markers that stand in for speech (`[inaudible]`, `[unintelligible]`,
+  redactions) and any other bracketed text are kept.
+
+### Fixed
+
+- English contractions written with a typographic apostrophe were not
+  expanded: `I’m` normalized to `im` while `I'm` normalized to `i am`, so
+  each contraction scored one substitution and one insertion against a
+  transcript using the other apostrophe.
+- Non-speech tags were scored as words: `[cough]` normalized to `cough`
+  (and `[cough][cough]` to `coughcough`), a deletion for every hypothesis.
+
 ## [0.8.0] - 2026-10-27
 
 **WER numbers are not comparable across this release**: decimals, grouped

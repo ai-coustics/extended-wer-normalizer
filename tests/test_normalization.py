@@ -16,6 +16,7 @@ from extended_wer_normalizer.transforms import (
     CollapseRepetitions,
     DropCurrencyConjunction,
     ExpandAbbreviations,
+    NormalizeApostrophes,
     NormalizeCurrency,
     NormalizeDecimals,
     NormalizeEmails,
@@ -25,6 +26,7 @@ from extended_wer_normalizer.transforms import (
     NormalizeSymbols,
     NormalizeURLs,
     RemoveFillerWords,
+    RemoveNonSpeechTags,
     RemoveThousandsSeparators,
     SplitHyphenatedWords,
 )
@@ -1670,3 +1672,94 @@ def test_pipeline_attached_to_module_export(language):
     }
     out = pipelines[language](["Hello world"])
     assert isinstance(out, list) and len(out) == 1
+
+
+# ---------------------------------------------------------------------------
+# Typographic apostrophes
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "input_text, expected",
+    [
+        ("I\u2019m", "I'm"),
+        ("\u2018tis", "'tis"),
+        ("don\u02bct", "don't"),
+        ("it\uff07s", "it's"),
+        ("I'm", "I'm"),
+        ("no apostrophe", "no apostrophe"),
+    ],
+)
+def test_normalize_apostrophes(input_text, expected):
+    assert NormalizeApostrophes().process_string(input_text) == expected
+
+
+@pytest.mark.parametrize(
+    "typographic, ascii_form",
+    [
+        ("I\u2019m sure it\u2019s fine", "I'm sure it's fine"),
+        ("Don\u2019t worry, I\u2019ll go", "Don't worry, I'll go"),
+        ("We can\u2019t and they won\u2019t", "We can't and they won't"),
+    ],
+)
+def test_typographic_contractions_match_ascii(typographic, ascii_form):
+    assert normalize_for_wer(typographic) == normalize_for_wer(ascii_form)
+    assert "'" not in normalize_for_wer(typographic)
+
+
+def test_typographic_contraction_expands():
+    assert normalize_for_wer("I\u2019m sure it\u2019s fine") == "i am sure it is fine"
+
+
+def test_typographic_apostrophe_other_languages_match_ascii():
+    assert normalize_for_wer("c\u2019est \u00e7a", language="fr") == "c est \u00e7a"
+    assert normalize_for_wer("wie geht\u2019s", language="de") == normalize_for_wer(
+        "wie geht's", language="de"
+    )
+    assert normalize_for_wer("it\u2019s", language="xx") == normalize_for_wer("it's", language="xx")
+
+
+# ---------------------------------------------------------------------------
+# Non-speech tags
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "input_text, expected",
+    [
+        ("I [cough] agree", "i agree"),
+        ("payment .[cough][cough][cough] method", "payment method"),
+        ("[ Sneeze] bless you", "bless you"),
+        ("[LAUGHTER] that is funny [sniffle]", "that is funny"),
+        ("well [clears throat] yes", "well yes"),
+        ("[background noise] hello [music]", "hello"),
+        ("[cough]", ""),
+    ],
+)
+def test_non_speech_tags_removed(input_text, expected):
+    assert normalize_for_wer(input_text) == expected
+
+
+@pytest.mark.parametrize(
+    "input_text, expected",
+    [
+        # markers that stand in for speech, and other bracketed text, stay
+        ("he said [inaudible] twice", "he said inaudible twice"),
+        ("my name is [redacted]", "my name is redacted"),
+        ("the [coughing fit] lasted", "the coughing fit lasted"),
+        # only square brackets mark a tag
+        ("a (cough) syrup", "a cough syrup"),
+        ("cough and laughter", "cough and laughter"),
+    ],
+)
+def test_other_bracketed_text_and_plain_words_kept(input_text, expected):
+    assert normalize_for_wer(input_text) == expected
+
+
+def test_remove_non_speech_tags_keeps_neighbours_apart():
+    assert RemoveNonSpeechTags().process_string("one[cough]two") == "one two"
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr", "xx"])
+def test_non_speech_tags_removed_in_every_language(language):
+    assert normalize_for_wer("ok [cough] ok", language=language) == "ok ok"
