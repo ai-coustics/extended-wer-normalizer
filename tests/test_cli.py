@@ -82,7 +82,8 @@ def test_no_input_is_usage_error(tty_stdin, capsys):
 def test_describe_needs_no_input(tty_stdin, capsys):
     assert main(["--describe"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0] == "NormalizeEmails"
+    assert lines[0] == "NormalizeApostrophes"
+    assert "NormalizeEmails" in lines
     assert "ToLowerCase" in lines
     assert "SplitHyphenatedWords" in lines
     assert lines[-1] == "CollapseRepetitions"

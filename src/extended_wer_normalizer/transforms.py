@@ -14,6 +14,75 @@ from jiwer import AbstractTransform
 from .languages import get_language_data
 
 # ---------------------------------------------------------------------------
+# Typography and annotation cleanup
+# ---------------------------------------------------------------------------
+
+# Right and left single quotation marks, modifier letter apostrophe, fullwidth apostrophe.
+_TYPOGRAPHIC_APOSTROPHE_RE = re.compile("[\u2019\u2018\u02bc\uff07]")
+
+
+class NormalizeApostrophes(AbstractTransform):
+    """Map typographic apostrophes to the ASCII one: "I’m" → "I'm".
+
+    Contraction expansion only matches the ASCII apostrophe. A transcript
+    typeset with "’" would otherwise lose the apostrophe to punctuation
+    removal ("I’m" → "im") while the same words written with "'" expand
+    ("I'm" → "i am"), scoring a substitution plus an insertion per
+    contraction. Must run before contraction handling.
+
+    Language-agnostic.
+    """
+
+    def process_string(self, s: str) -> str:
+        return _TYPOGRAPHIC_APOSTROPHE_RE.sub("'", s)
+
+
+# Annotation tags for sounds that are not words. Markers that stand in for
+# speech ("[inaudible]", "[unintelligible]", redactions) are deliberately absent:
+# dropping them would hide words the transcriber heard but could not write down.
+_NON_SPEECH_TAGS = (
+    r"cough(?:s|ing)?",
+    r"sneez(?:e|es|ing)",
+    r"sniff(?:s|le|les|ling|ing)?",
+    r"laugh(?:s|ter|ing)?",
+    r"sigh(?:s|ing)?",
+    r"breath(?:s|e|es|ing)?",
+    r"gasp(?:s|ing)?",
+    r"yawn(?:s|ing)?",
+    r"clears? throat",
+    r"throat clearing",
+    r"lip smack(?:s|ing)?",
+    r"(?:background )?noise",
+    r"(?:background )?music",
+    r"silence",
+    r"pause",
+    r"applause",
+    r"click(?:s|ing)?",
+    r"beep(?:s|ing)?",
+    r"static",
+)
+_NON_SPEECH_TAG_RE = re.compile(r"\[\s*(?:" + "|".join(_NON_SPEECH_TAGS) + r")\s*\]", re.IGNORECASE)
+
+
+class RemoveNonSpeechTags(AbstractTransform):
+    """Drop bracketed non-speech annotations: "I [cough] agree" → "I   agree".
+
+    Reference transcripts often mark sounds such as "[cough]" or "[laughter]".
+    Punctuation removal keeps the word inside the brackets, so every tag would
+    count as a word the hypothesis failed to produce. Only square-bracketed
+    tags from a fixed list of non-speech sounds are removed; other bracketed
+    text is left alone. The tag is replaced by a space so the neighbouring
+    words stay separate. Must run before `RemovePunctuation`.
+
+    The tags are English annotation conventions and are matched in every
+    language.
+    """
+
+    def process_string(self, s: str) -> str:
+        return _NON_SPEECH_TAG_RE.sub(" ", s)
+
+
+# ---------------------------------------------------------------------------
 # Number normalization
 # ---------------------------------------------------------------------------
 

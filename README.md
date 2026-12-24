@@ -79,6 +79,8 @@ wer = jiwer.wer(reference, hypothesis, reference_transform=transform, hypothesis
 
 | Transform | Example |
 |---|---|
+| `NormalizeApostrophes` | `"I’m"` → `"I'm"` (typographic apostrophes to ASCII, so contractions expand) |
+| `RemoveNonSpeechTags` | `"I [cough] agree"` → `"I agree"` (fixed list of sound tags; `[inaudible]` and other bracketed text stay) |
 | `CompoundSpokenNumbersToDigits` | `"twenty one"` → `"21"`, `"einundzwanzig"` → `"21"` (with `language="de"`) |
 | `ExpandDigitRuns` | `"0176"` → `"0 1 7 6"` |
 | `DigitWordsToChars` | `"zero one seven"` → `"0 1 7"` |
@@ -104,15 +106,16 @@ Every transform that consumes language-specific data accepts a `language="en"` k
 
 The English pipeline applies transforms left-to-right in a single pass:
 
-1. **Pattern-specific** (before punctuation is stripped): email, URL, thousands separators (`12,500` → `12500`), symbol, abbreviation, currency, percentage, ordinal
-2. **Core**: contractions (`I'm` → `i am`), compound number words to digits (`twenty one` → `21`), decimals (`3.5` → `3 point 5`), spoken currency conjunction (`5 dollars and 99 cents` → `5 dollars 99 cents`), lowercase, intra-word hyphen split (`fixed-term` → `fixed term`), punctuation removal
-3. **Spelling variants** (English only): British → American (`travelling` → `traveling`)
-4. **Digit normalization**: expand digit runs (`0176` → `0 1 7 6`, `21` → `2 1`), convert digit words (`zero` → `0`)
-5. **Cleanup**: filler words, repetition collapse
+1. **Typography and annotation cleanup**: typographic apostrophes to ASCII (`I’m` → `I'm`), bracketed non-speech tags dropped (`[cough]`)
+2. **Pattern-specific** (before punctuation is stripped): email, URL, thousands separators (`12,500` → `12500`), symbol, abbreviation, currency, percentage, ordinal
+3. **Core**: contractions (`I'm` → `i am`), compound number words to digits (`twenty one` → `21`), decimals (`3.5` → `3 point 5`), spoken currency conjunction (`5 dollars and 99 cents` → `5 dollars 99 cents`), lowercase, intra-word hyphen split (`fixed-term` → `fixed term`), punctuation removal
+4. **Spelling variants** (English only): British → American (`travelling` → `traveling`)
+5. **Digit normalization**: expand digit runs (`0176` → `0 1 7 6`, `21` → `2 1`), convert digit words (`zero` → `0`)
+6. **Cleanup**: filler words, repetition collapse
 
 ## Supported languages
 
-Full pipelines (with language-specific abbreviations, fillers, lexicons, and number/ordinal/percentage word forms via `num2words`) ship for **English**, **German**, and **French**. Pass any other `language` value for the minimal fallback (lowercase, intra-word hyphen split, punctuation and whitespace cleanup, repetition collapse).
+Full pipelines (with language-specific abbreviations, fillers, lexicons, and number/ordinal/percentage word forms via `num2words`) ship for **English**, **German**, and **French**. Pass any other `language` value for the minimal fallback (apostrophe and non-speech-tag cleanup, lowercase, intra-word hyphen split, punctuation and whitespace cleanup, repetition collapse).
 
 ```python
 from extended_wer_normalizer import normalize_for_wer
